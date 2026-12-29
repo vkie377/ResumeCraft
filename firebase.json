@@ -1,0 +1,8 @@
+{
+  "firestore": [
+    {
+      "database": "ai-studio-resumecraft-1ab25a4a-eb68-4110-900e-9844fdeedb2a",
+      "rules": "firestore.rules"
+    }
+  ]
+}

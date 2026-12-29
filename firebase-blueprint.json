@@ -1,0 +1,173 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private account record for an authenticated ResumeCraft user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address.",
+          "maxLength": 254,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Optional display name shown in the account menu.",
+          "maxLength": 120
+        },
+        "freeTrialUsed": {
+          "type": "boolean",
+          "description": "Whether the user has consumed their free single-resume trial."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account record was last updated."
+        }
+      },
+      "required": ["uid", "email", "displayName", "freeTrialUsed", "createdAt", "updatedAt"]
+    },
+    "ResumeRecord": {
+      "title": "Resume Record",
+      "description": "A saved resume owned by a specific authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this resume.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "description": "User-facing resume title.",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "personal": {
+          "type": "object",
+          "description": "Personal contact details and summary map."
+        },
+        "education": {
+          "type": "array",
+          "description": "Bounded list of education entries (max 20)."
+        },
+        "experience": {
+          "type": "array",
+          "description": "Bounded list of experience entries (max 30)."
+        },
+        "projects": {
+          "type": "array",
+          "description": "Bounded list of project entries (max 30)."
+        },
+        "skills": {
+          "type": "object",
+          "description": "Grouped skills map with bounded string arrays (max 60 per category)."
+        },
+        "certifications": {
+          "type": "array",
+          "description": "Bounded list of certifications (max 30)."
+        },
+        "awards": {
+          "type": "array",
+          "description": "Bounded list of awards (max 30)."
+        },
+        "publications": {
+          "type": "array",
+          "description": "Bounded list of publications (max 30)."
+        },
+        "volunteering": {
+          "type": "array",
+          "description": "Bounded list of volunteer entries (max 30)."
+        },
+        "extracurricular": {
+          "type": "array",
+          "description": "Bounded list of extracurricular entries (max 30)."
+        },
+        "languages": {
+          "type": "array",
+          "description": "Bounded list of spoken languages (max 20)."
+        },
+        "coursework": {
+          "type": "array",
+          "description": "Bounded list of coursework entries (max 40)."
+        },
+        "references": {
+          "type": "array",
+          "description": "Bounded list of reference entries (max 20)."
+        },
+        "referencesOnRequest": {
+          "type": "boolean",
+          "description": "Whether references available on request is enabled."
+        },
+        "sections": {
+          "type": "array",
+          "description": "Ordered list of section visibility configs (max 20)."
+        },
+        "design": {
+          "type": "object",
+          "description": "Template, typography, color, margin, spacing, A4 page target, and auto-fit settings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the resume was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the resume was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "personal",
+        "education",
+        "experience",
+        "projects",
+        "skills",
+        "certifications",
+        "awards",
+        "publications",
+        "volunteering",
+        "extracurricular",
+        "languages",
+        "coursework",
+        "references",
+        "referencesOnRequest",
+        "sections",
+        "design",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user profile documents isolated per authenticated owner."
+    },
+    "/users/{userId}/resumes/{resumeId}": {
+      "schema": {
+        "$ref": "#/entities/ResumeRecord"
+      },
+      "description": "Saved resumes owned exclusively by the parent user."
+    }
+  }
+}

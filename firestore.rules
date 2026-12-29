@@ -1,0 +1,228 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared hardened primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isBoundedListOfMaps(val, maxLen) {
+      return val is list && val.size() <= maxLen && (val.size() == 0 || val[0] is map);
+    }
+
+    function isBoundedListOfStrings(val, maxLen) {
+      return val is list && val.size() <= maxLen && (val.size() == 0 || (val[0] is string && val[0].size() <= 120));
+    }
+
+    // ---- UserProfile validation blueprint (mirrors firebase-blueprint.json) ----
+    function isValidUserProfile(data, expectedUid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'freeTrialUsed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'freeTrialUsed', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == expectedUid
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.email.size() <= 254
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && isStr(data.displayName, 120)
+        && data.freeTrialUsed is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- ResumeRecord nested validation helpers ----
+    function isValidPersonal(p) {
+      return p is map
+        && p.keys().hasAll(['fullName', 'title', 'email', 'phone', 'location', 'linkedin', 'github', 'portfolio', 'summary'])
+        && p.keys().hasOnly(['fullName', 'title', 'email', 'phone', 'location', 'linkedin', 'github', 'portfolio', 'summary'])
+        && isStr(p.fullName, 160)
+        && isStr(p.title, 160)
+        && isStr(p.email, 254)
+        && isStr(p.phone, 60)
+        && isStr(p.location, 160)
+        && isStr(p.linkedin, 300)
+        && isStr(p.github, 300)
+        && isStr(p.portfolio, 300)
+        && isStr(p.summary, 4000);
+    }
+
+    function isValidSkills(s) {
+      return s is map
+        && s.keys().hasAll(['technical', 'languages', 'frameworks', 'tools', 'soft'])
+        && s.keys().hasOnly(['technical', 'languages', 'frameworks', 'tools', 'soft'])
+        && isBoundedListOfStrings(s.technical, 60)
+        && isBoundedListOfStrings(s.languages, 60)
+        && isBoundedListOfStrings(s.frameworks, 60)
+        && isBoundedListOfStrings(s.tools, 60)
+        && isBoundedListOfStrings(s.soft, 60);
+    }
+
+    function isValidDesign(d) {
+      return d is map
+        && d.keys().hasAll(['template', 'fontFamily', 'fontSize', 'accentColor', 'pageMargin', 'lineSpacing', 'pageTarget', 'autoFit'])
+        && d.keys().hasOnly(['template', 'fontFamily', 'fontSize', 'accentColor', 'pageMargin', 'lineSpacing', 'pageTarget', 'autoFit'])
+        && d.template in ['classic', 'modern', 'minimal', 'technical']
+        && d.fontFamily in ['editorial', 'serif', 'sans', 'technical']
+        && d.fontSize in ['compact', 'standard', 'comfortable']
+        && d.accentColor in ['sage', 'charcoal', 'slate', 'umber', 'forest', 'graphite']
+        && d.pageMargin in ['narrow', 'standard', 'wide']
+        && d.lineSpacing in ['tight', 'balanced', 'relaxed']
+        && d.pageTarget in [1, 2]
+        && d.autoFit is bool;
+    }
+
+    function isValidResumeRecord(data, expectedOwnerId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'personal', 'education', 'experience', 'projects',
+          'skills', 'certifications', 'awards', 'publications', 'volunteering',
+          'extracurricular', 'languages', 'coursework', 'references',
+          'referencesOnRequest', 'sections', 'design', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'personal', 'education', 'experience', 'projects',
+          'skills', 'certifications', 'awards', 'publications', 'volunteering',
+          'extracurricular', 'languages', 'coursework', 'references',
+          'referencesOnRequest', 'sections', 'design', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == expectedOwnerId
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && isValidPersonal(data.personal)
+        && isBoundedListOfMaps(data.education, 20)
+        && isBoundedListOfMaps(data.experience, 30)
+        && isBoundedListOfMaps(data.projects, 30)
+        && isValidSkills(data.skills)
+        && isBoundedListOfMaps(data.certifications, 30)
+        && isBoundedListOfMaps(data.awards, 30)
+        && isBoundedListOfMaps(data.publications, 30)
+        && isBoundedListOfMaps(data.volunteering, 30)
+        && isBoundedListOfMaps(data.extracurricular, 30)
+        && isBoundedListOfMaps(data.languages, 20)
+        && isBoundedListOfMaps(data.coursework, 40)
+        && isBoundedListOfMaps(data.references, 20)
+        && data.referencesOnRequest is bool
+        && isBoundedListOfMaps(data.sections, 20)
+        && isValidDesign(data.design)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // ---- Users collection (strict PII isolation) ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update display name or email sync
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt'])
+          // Action: Mark free trial consumed
+          || incoming().diff(existing()).affectedKeys().hasOnly(['freeTrialUsed', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      // ---- User's saved resumes subcollection ----
+      match /resumes/{resumeId} {
+        allow get: if isValidId(userId)
+          && isValidId(resumeId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(resumeId)
+          && isOwner(userId)
+          && isValidResumeRecord(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(resumeId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && isValidResumeRecord(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId)
+          && (
+            // Action: Rename resume
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
+            // Action: Save resume content and design edits
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'personal', 'education', 'experience', 'projects',
+              'skills', 'certifications', 'awards', 'publications', 'volunteering',
+              'extracurricular', 'languages', 'coursework', 'references',
+              'referencesOnRequest', 'sections', 'design', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidId(resumeId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}
