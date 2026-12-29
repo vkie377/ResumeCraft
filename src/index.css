@@ -1,0 +1,349 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif-doc: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #fafaf8;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f3f4f1;
+  --color-surface-muted: #eceee9;
+  --color-ink: #171917;
+  --color-ink-secondary: #3e423e;
+  --color-ink-muted: #5f645f;
+  --color-line: #e2e4df;
+  --color-line-strong: #cfd3cc;
+  --color-sage: #3f5549;
+  --color-sage-hover: #32443a;
+  --color-sage-soft: #eaf0ec;
+  --color-sage-line: #c9d4cd;
+  --color-status-ok: #26593b;
+  --color-status-ok-bg: #ebf3ee;
+  --color-status-warn: #7c4d0f;
+  --color-status-warn-bg: #faf2e6;
+  --color-status-err: #8c2626;
+  --color-status-err-bg: #f9ebeb;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-sage);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth, restrained editorial transitions */
+.rc-transition {
+  transition-property: color, background-color, border-color, opacity, transform;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Scaled A4 preview frame (210mm x 297mm ≈ 794px x 1123px at 96dpi) */
+.rc-preview-stage {
+  position: relative;
+  width: 100%;
+  height: var(--rc-stage-height, 680px);
+  overflow: hidden;
+}
+
+.rc-preview-scaler {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 794px;
+  transform-origin: top center;
+  transform: translateX(-50%) scale(var(--rc-scale, 0.6));
+}
+
+/* Resume document design tokens scoped to data attributes */
+.rc-doc {
+  --doc-accent: #3f5549;
+  --doc-accent-soft: #eef2ef;
+  --doc-ink: #171917;
+  --doc-muted: #525752;
+  --doc-rule: #d8dcd6;
+  --doc-font-body: var(--font-sans);
+  --doc-font-heading: var(--font-sans);
+  --doc-scale: 1;
+  --doc-leading: 1.46;
+  --doc-fit-font: 1;
+  --doc-fit-lead-delta: 0;
+  --doc-section-gap: 1rem;
+  --doc-pad-x: 14mm;
+  --doc-pad-y: 14mm;
+  font-family: var(--doc-font-body);
+  color: var(--doc-ink);
+  /* Enforce a readable minimum font floor (~8.75pt) even under 1-page auto-fit */
+  line-height: max(1.28, calc(var(--doc-leading) + var(--doc-fit-lead-delta)));
+  font-size: max(8.75pt, calc(10.05pt * var(--doc-scale) * var(--doc-fit-font)));
+  background-color: #ffffff;
+  box-sizing: border-box;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.rc-doc[data-font="editorial"] {
+  --doc-font-heading: var(--font-display);
+  --doc-font-body: var(--font-sans);
+}
+
+.rc-doc[data-font="serif"] {
+  --doc-font-heading: var(--font-serif-doc);
+  --doc-font-body: var(--font-serif-doc);
+}
+
+.rc-doc[data-font="sans"] {
+  --doc-font-heading: var(--font-sans);
+  --doc-font-body: var(--font-sans);
+}
+
+.rc-doc[data-font="technical"] {
+  --doc-font-heading: var(--font-sans);
+  --doc-font-body: var(--font-sans);
+}
+
+.rc-doc[data-size="compact"] {
+  --doc-scale: 0.92;
+}
+
+.rc-doc[data-size="standard"] {
+  --doc-scale: 1;
+}
+
+.rc-doc[data-size="comfortable"] {
+  --doc-scale: 1.07;
+}
+
+.rc-doc[data-spacing="tight"] {
+  --doc-leading: 1.32;
+}
+
+.rc-doc[data-spacing="balanced"] {
+  --doc-leading: 1.46;
+}
+
+.rc-doc[data-spacing="relaxed"] {
+  --doc-leading: 1.62;
+}
+
+/* Automatic readable density tiers for 1-page A4 target */
+.rc-doc[data-fit="normal"] {
+  --doc-fit-font: 1;
+  --doc-fit-lead-delta: 0;
+  --doc-section-gap: 1.1rem;
+}
+
+.rc-doc[data-fit="cozy"] {
+  --doc-fit-font: 0.96;
+  --doc-fit-lead-delta: -0.04;
+  --doc-section-gap: 0.85rem;
+}
+
+.rc-doc[data-fit="compact"] {
+  --doc-fit-font: 0.92;
+  --doc-fit-lead-delta: -0.09;
+  --doc-section-gap: 0.68rem;
+}
+
+.rc-doc[data-fit="tight"] {
+  --doc-fit-font: 0.88;
+  --doc-fit-lead-delta: -0.14;
+  --doc-section-gap: 0.56rem;
+}
+
+/* Consistent physical margins shared with @page for PDF export */
+.rc-doc[data-margin="narrow"] {
+  --doc-pad-x: 10mm;
+  --doc-pad-y: 10mm;
+}
+
+.rc-doc[data-margin="standard"] {
+  --doc-pad-x: 14mm;
+  --doc-pad-y: 14mm;
+}
+
+.rc-doc[data-margin="wide"] {
+  --doc-pad-x: 18mm;
+  --doc-pad-y: 18mm;
+}
+
+.rc-doc[data-accent="sage"] {
+  --doc-accent: #354c40;
+  --doc-accent-soft: #eef3ef;
+  --doc-rule: #cfd9d2;
+}
+
+.rc-doc[data-accent="charcoal"] {
+  --doc-accent: #1d1f1d;
+  --doc-accent-soft: #f2f3f1;
+  --doc-rule: #d5d7d4;
+}
+
+.rc-doc[data-accent="slate"] {
+  --doc-accent: #2c3e50;
+  --doc-accent-soft: #eef2f5;
+  --doc-rule: #cdd5dc;
+}
+
+.rc-doc[data-accent="umber"] {
+  --doc-accent: #4d3e33;
+  --doc-accent-soft: #f4f0ec;
+  --doc-rule: #dcd4cd;
+}
+
+.rc-doc[data-accent="forest"] {
+  --doc-accent: #243b30;
+  --doc-accent-soft: #ebf1ee;
+  --doc-rule: #c8d3cd;
+}
+
+.rc-doc[data-accent="graphite"] {
+  --doc-accent: #454a4d;
+  --doc-accent-soft: #f1f2f3;
+  --doc-rule: #d4d7d9;
+}
+
+.rc-doc-pad {
+  padding: var(--doc-pad-y) var(--doc-pad-x);
+  box-sizing: border-box;
+}
+
+.rc-doc-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--doc-section-gap);
+}
+
+.rc-doc-heading {
+  font-family: var(--doc-font-heading);
+}
+
+.rc-doc-accent {
+  color: var(--doc-accent);
+}
+
+.rc-doc-accent-bg {
+  background-color: var(--doc-accent-soft);
+}
+
+.rc-doc-rule {
+  border-color: var(--doc-rule);
+}
+
+.rc-doc-accent-rule {
+  border-color: var(--doc-accent);
+}
+
+.rc-doc-muted {
+  color: var(--doc-muted);
+}
+
+.rc-doc-item {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.rc-doc-section-title {
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+/* Dedicated print target */
+#print-resume-root {
+  display: none;
+}
+
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  #app-shell-root {
+    display: none !important;
+  }
+
+  #print-resume-root {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #print-resume-root .rc-doc {
+    width: 100% !important;
+    min-height: auto !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+  }
+
+  #print-resume-root .rc-modern-grid {
+    min-height: auto !important;
+  }
+
+  /* @page supplies the exact 10mm / 14mm / 18mm margin on EVERY printed page
+     so text never touches page edges on page 1 or page 2. */
+  #print-resume-root .rc-doc-pad {
+    padding: 0 !important;
+  }
+
+  a {
+    text-decoration: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
